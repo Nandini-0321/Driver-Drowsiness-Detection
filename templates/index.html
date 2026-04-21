@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Drowsiness Detection System | AI Monitoring</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --text-light: #f8fafc;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .poppins { font-family: 'Poppins', sans-serif; }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .status-badge {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .video-container {
+            position: relative;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            border: 4px solid #334155;
+            transition: border-color 0.3s ease;
+        }
+
+        .drowsy-alert-active {
+            border-color: var(--accent-red) !important;
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both, pulse-glow-red 1.5s infinite;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        @keyframes pulse-glow-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 10px 20px -5px rgba(34, 197, 94, 0.4);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .blink {
+            animation: blinker 1s linear infinite;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        .indicator-dot {
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Header Section -->
+    <header class="text-center mb-10 fade-in">
+        <div class="inline-flex items-center justify-center p-3 mb-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+            <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+        </div>
+        <h1 class="poppins text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2">
+            Driver Drowsiness <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Detection</span>
+        </h1>
+        <p class="text-slate-400 text-lg font-medium">Real-Time AI-Powered Safety Monitoring</p>
+    </header>
+
+    <main class="w-full max-w-5xl fade-in">
+        <!-- Initial Setup View -->
+        <div id="setup-view" class="glass-card rounded-[2.5rem] p-12 text-center">
+            <div class="mb-8">
+                <div class="w-24 h-24 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-emerald-500/20">
+                    <svg class="w-12 h-12 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-white mb-3">System Ready</h2>
+                <p class="text-slate-400 max-w-md mx-auto">Position your camera to have a clear view of your face. Detection will begin immediately after activation.</p>
+            </div>
+            
+            <button id="start-btn" class="btn-gradient px-12 py-5 rounded-2xl text-white font-bold text-xl uppercase tracking-widest shadow-xl">
+                Start Monitoring
+            </button>
+        </div>
+
+        <!-- Active Monitoring View -->
+        <div id="monitoring-view" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left: Video Feed -->
+            <div class="lg:col-span-2 space-y-6">
+                <div id="video-wrapper" class="video-container glass-card shadow-2xl">
+                    <img id="video-feed" src="" class="w-full h-auto bg-black" />
+                    
+                    <!-- Alert Overlay -->
+                    <div id="alert-banner" class="hidden absolute inset-0 bg-red-600/20 flex flex-col items-center justify-center pointer-events-none">
+                        <div class="bg-red-600 text-white px-8 py-4 rounded-2xl shadow-2xl pulse-red flex items-center space-x-4">
+                            <svg class="w-10 h-10 blink" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                            <span class="text-3xl font-black uppercase tracking-tighter blink">Driver Drowsy!</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center px-4">
+                    <p class="text-slate-500 text-sm font-medium">Developed using AI & Computer Vision</p>
+                    <button id="stop-btn" class="text-slate-400 hover:text-red-400 font-semibold transition-colors flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <span>Stop and Exit</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Status Panel -->
+            <div class="space-y-6">
+                <!-- Status Card -->
+                <div class="glass-card p-6 rounded-3xl">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div id="status-dot" class="indicator-dot bg-emerald-500"></div>
+                        <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-500">System Status</h3>
+                    </div>
+                    
+                    <div class="space-y-5">
+                        <!-- Monitoring Status -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Monitoring</span>
+                            <span id="badge-status" class="bg-emerald-500/10 text-emerald-500 text-xs font-bold px-3 py-1 rounded-lg">ACTIVE</span>
+                        </div>
+                        
+                        <!-- Eye Status -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Eye State</span>
+                            <span id="ui-eye-status" class="text-white font-bold">N/A</span>
+                        </div>
+
+                        <!-- Timer Section -->
+                        <div class="pt-4 border-t border-slate-700/50">
+                            <p class="text-slate-400 text-sm mb-1">Closed Duration</p>
+                            <span id="ui-timer" class="text-4xl font-mono font-bold text-white">0.0s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Card -->
+                <div class="glass-card p-6 rounded-3xl">
+                    <h3 class="text-xs font-black uppercase tracking-[0.2em] text-slate-500 mb-6">Biometric Data</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm mb-2">
+                                <span class="text-slate-400">Eye Aspect Ratio (EAR)</span>
+                                <span id="ui-ear" class="text-white font-mono">0.00</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-2">
+                                <div id="ear-progress" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert Visual Instruction -->
+                <div id="instruction-card" class="bg-emerald-500/5 border border-emerald-500/10 p-4 rounded-2xl">
+                    <p class="text-xs text-emerald-400/80 leading-relaxed">
+                        <strong class="text-emerald-400">Safety Tip:</strong> Keep your head centered in the frame for most accurate tracking.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-12 text-slate-600 text-sm">
+        &copy; 2026 Driver Safety Initiative
+    </footer>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const setupView = document.getElementById('setup-view');
+        const monView = document.getElementById('monitoring-view');
+        const videoElement = document.getElementById('video-feed');
+        const videoWrapper = document.getElementById('video-wrapper');
+        const alertBanner = document.getElementById('alert-banner');
+        
+        const uiTimer = document.getElementById('ui-timer');
+        const badgeStatus = document.getElementById('badge-status');
+        const uiEyeStatus = document.getElementById('ui-eye-status');
+        const uiEar = document.getElementById('ui-ear');
+        const statusDot = document.getElementById('status-dot');
+        const earProgress = document.getElementById('ear-progress');
+
+        let intervalId;
+
+        startBtn.addEventListener('click', async () => {
+            const resp = await fetch('/start_monitoring', { method: 'POST' });
+            if (resp.ok) {
+                setupView.classList.add('hidden');
+                monView.classList.remove('hidden');
+                videoElement.src = '/video_feed';
+                startPolling();
+            }
+        });
+
+        stopBtn.addEventListener('click', async () => {
+            const resp = await fetch('/stop_monitoring', { method: 'POST' });
+            if (resp.ok) {
+                monView.classList.add('hidden');
+                setupView.classList.remove('hidden');
+                videoElement.src = '';
+                stopPolling();
+                location.reload(); 
+            }
+        });
+
+        function startPolling() {
+            intervalId = setInterval(async () => {
+                try {
+                    const res = await fetch('/status');
+                    const data = await res.json();
+                    
+                    // Update Timer & Eye Status
+                    uiTimer.innerText = data.duration + 's';
+                    uiEyeStatus.innerText = data.eye_status;
+                    uiEar.innerText = data.ear;
+                    
+                    // Update Progress Bar (EAR usually 0.1 to 0.4)
+                    let earWidth = (data.ear / 0.4) * 100;
+                    earProgress.style.width = Math.min(earWidth, 100) + '%';
+
+                    if (data.status === 'DROWSY!') {
+                        // DROWSY STATE
+                        badgeStatus.innerText = '⚠️ DROWSY';
+                        badgeStatus.className = 'bg-red-500/10 text-red-500 text-xs font-bold px-3 py-1 rounded-lg';
+                        statusDot.className = 'indicator-dot bg-red-500 blink';
+                        
+                        videoWrapper.classList.add('drowsy-alert-active');
+                        alertBanner.classList.remove('hidden');
+                        uiTimer.classList.add('text-red-500');
+                        uiTimer.classList.remove('text-white');
+                    } else {
+                        // NORMAL STATE
+                        badgeStatus.innerText = 'ACTIVE';
+                        badgeStatus.className = 'bg-emerald-500/10 text-emerald-500 text-xs font-bold px-3 py-1 rounded-lg';
+                        statusDot.className = 'indicator-dot bg-emerald-500';
+                        
+                        videoWrapper.classList.remove('drowsy-alert-active');
+                        alertBanner.classList.add('hidden');
+                        uiTimer.classList.remove('text-red-500');
+                        uiTimer.classList.add('text-white');
+                    }
+                } catch (e) {
+                    console.error("Polling error", e);
+                }
+            }, 500);
+        }
+
+        function stopPolling() {
+            clearInterval(intervalId);
+        }
+    </script>
+</body>
+</html>
